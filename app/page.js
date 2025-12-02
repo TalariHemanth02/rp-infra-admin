@@ -1,65 +1,114 @@
-import Image from "next/image";
+"use client";
+import { useEffect, useState } from "react";
 
-export default function Home() {
+export default function ParkingReport() {
+  const [date, setDate] = useState(() => {
+    const d = new Date();
+    return d.toISOString().split("T")[0]; // YYYY-MM-DD
+  });
+
+  const [data, setData] = useState(null);
+
+  async function fetchData(selectedDate) {
+    const res = await fetch(`/api/by-date?date=${selectedDate}`);
+    const json = await res.json();
+    setData(json);
+    console.log(json);
+  }
+
+  useEffect(() => {
+    fetchData(date);
+  }, [date]);
+  const downloadWeeklyExcel = () => {
+    const monday = "2025-11-24"; // example
+
+    window.location.href = `/api/weekly/excel?start=${monday}`;
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="p-10">
+      <div className="lg:flex justify-between items-center mb-6">
+        <h1 className="text-2xl text-center font-bold">Parking Report</h1>
+
+        {/* Calendar */}
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+          className="border lg:w-fit w-full px-3 py-2 rounded shadow"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.js file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-4 gap-5 mb-8">
+        <div className="p-6 shadow-lg lg:col-span-1 col-span-4 rounded-xl bg-white/60 backdrop-blur-md">
+          <p className="text-gray-500">Total Parkings</p>
+          <h2 className="text-3xl font-bold">{data?.count ?? "--"}</h2>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        <div className="p-6 shadow-lg rounded-xl bg-white/60 backdrop-blur-md lg:col-span-1 col-span-4">
+          <p className="text-gray-500">Total Earnings</p>
+          <h2 className="text-3xl font-bold">₹ {data?.totalEarnings ?? 0}</h2>
         </div>
-      </main>
+
+        <div className="p-6 shadow-lg rounded-xl bg-white/60 backdrop-blur-md lg:col-span-1 col-span-4">
+          <p className="text-gray-500">Selected Date</p>
+          <h2 className="text-xl font-semibold">{date}</h2>
+        </div>
+        <button
+          onClick={downloadWeeklyExcel}
+          className="bg-green-600 px-4 py-2 text-white rounded-lg flex items-center lg:col-span-1 col-span-4 justify-center gap-2"
+        >
+         <img src="/download.png" className="w-4"/> Download Weekly Report (Excel)
+        </button>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-x-auto">
+        <table className="w-full table-auto border">
+          <thead>
+            <tr className="bg-gray-200">
+              <th className="border p-2">Vehicle</th>
+              <th className="border p-2">Driver</th>
+              <th className="border p-2">Phone</th>
+              <th className="border p-2">In Time</th>
+              <th className="border p-2">Out Time</th>
+              <th className="border p-2">Advance</th>
+              {/* <th className="border p-2">Total Due</th> */}
+            </tr>
+          </thead>
+
+          <tbody>
+            {data?.entries?.length > 0 ? (
+              data.entries.map((e) => (
+                <tr key={e._id}>
+                  <td className="border p-2">{e.vehicleNumber}</td>
+                  <td className="border p-2">{e.driverName}</td>
+                  <td className="border p-2">{e.phone}</td>
+                  <td className="border p-2">
+                    {new Date(e.inTime).toLocaleString()}
+                  </td>
+                  <td className="border p-2">
+                    {e.outTime
+                      ? new Date(e.outTime).toLocaleString()
+                      : "Inside"}
+                  </td>
+                  <td className="border p-2">{e.advanceAmount}</td>
+                  {/* <td className="border p-2">
+                    {e.totalDue != null ? `₹ ${e.totalDue}` : "--"}
+                  </td> */}
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td className="text-center p-4" colSpan="7">
+                  No records found for this date
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
